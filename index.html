@@ -496,13 +496,6 @@
       syncFromCloud(true);
     };
     
-      if (!confirm("Tüm sipariş, cari, stok ve fiyat verileri başlangıç haline sıfırlansın mı?")) return;
-      db = initData();
-      cart = [];
-      await saveDB(db);
-      render();
-    };
-
     function showApp() {
       document.getElementById("loginScreen").classList.add("hidden");
       document.getElementById("appScreen").classList.remove("hidden");
