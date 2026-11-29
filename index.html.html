@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Toptan Dağıtım & Cari Portalı</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+    body { margin: 0; background: #f1f5f9; color: #0f172a; }
+    .hidden { display: none !important; }
+    .container { max-width: 1180px; margin: 0 auto; padding: 16px; }
+    .card { background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; }
+    .col-2 { flex: 2 1 520px; min-width: 0; }
+    .col-1 { flex: 1 1 300px; min-width: 0; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+    input, select { padding: 8px 10px; border: 1px solid #94a3b8; border-radius: 8px; font-size: 14px; min-height: 38px; background: #fff; color: #0f172a; }
+    button { padding: 8px 14px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 13px; min-height: 36px; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-dark { background: #0f172a; color: #fff; }
+    .btn-amber { background: #f59e0b; color: #0f172a; }
+    .btn-green { background: #16a34a; color: #fff; }
+    .btn-red { background: #dc2626; color: #fff; }
+    .btn-light { background: #e2e8f0; color: #0f172a; }
+    header { background: #0f172a; color: #fff; padding: 12px 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+    .hdr-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .sync-badge { font-size: 11px; color: #86efac; margin-top: 3px; }
+    .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+    .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .login-box { width: 100%; max-width: 400px; background: #fff; border: 1px solid #cbd5e1; border-radius: 14px; padding: 24px; }
+    .login-box input { width: 100%; margin-bottom: 12px; }
+    .login-box button { width: 100%; padding: 11px; }
+    .prod-item { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+    .out-stock { border-color: #fecaca; background: #fef2f2; }
+    .badge-out { color: #dc2626; font-weight: bold; font-size: 12px; }
+    .badge-ok { color: #15803d; font-weight: bold; font-size: 12px; }
+    .flex-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .list-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #f1f5f9; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 8px; text-align: left; font-size: 13px; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.65); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 99; }
+    .modal-card { background: #fff; max-width: 680px; width: 100%; max-height: 88vh; overflow-y: auto; border-radius: 14px; padding: 20px; }
+
+    @media (max-width: 640px) {
+      .container { padding: 10px; }
+      .card { padding: 12px; border-radius: 10px; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      header { padding: 10px 12px; }
+      .hdr-actions { width: 100%; }
+      .hdr-actions button { flex: 1 1 auto; }
+      .filter-bar { width: 100%; }
+      .filter-bar input, .filter-bar select { flex: 1 1 140px; width: 100%; }
+      .tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
+      .tabs button { flex: 0 0 auto; white-space: nowrap; }
+      #t-cari > .flex-between,
+      #t-prices > .flex-between,
+      #t-stock > .flex-between { flex-direction: column; align-items: stretch; }
+      #t-cari select,
+      #t-prices select,
+      #t-stock input { width: 100%; }
+      th, td { padding: 6px; font-size: 12px; }
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      .modal-bg { position: static; background: none; padding: 0; }
+      .modal-card { box-shadow: none; max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- GİRİŞ -->
+  <div id="loginScreen" class="login-wrap">
+    <div class="login-box">
+      <h2 style="margin:0 0 6px;">Toptan Dağıtım & Cari Portalı</h2>
+      <p style="margin:0 0 16px; color:#64748b; font-size:13px;">Müşteri veya Teslimat / Yönetici hesabınızla giriş yapın.</p>
+      <form id="loginForm">
+        <label style="font-size:12px; font-weight:bold;">Kullanıcı Adı</label>
+        <input id="loginUser" type="text" required placeholder="kordon, buca, bornova veya admin" />
+        <label style="font-size:12px; font-weight:bold;">Şifre</label>
+        <input id="loginPass" type="password" required placeholder="1234" />
+        <div id="loginErr" style="color:#dc2626; font-size:12px; font-weight:bold; margin-bottom:10px;" class="hidden">Hatalı kullanıcı adı veya şifre.</div>
+        <button type="submit" class="btn-dark">Giriş Yap</button>
+      </form>
+      <div style="margin-top:16px; padding-top:12px; border-top:1px solid #e2e8f0; font-size:12px; color:#475569;">
+        <div><strong>Müşteriler (Şifre: 1234):</strong> kordon, buca, bornova</div>
+        <div><strong>Teslimat / Yönetici (Şifre: 1234):</strong> admin</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- UYGULAMA -->
+  <div id="appScreen" class="hidden">
+    <header class="no-print">
+      <div>
+        <strong id="hdrTitle" style="font-size:16px;">Portal</strong>
+        <div id="hdrSub" style="font-size:12px; color:#94a3b8;"></div>
+        <div id="syncStatus" class="sync-badge">Canlı veritabanı hazırlanıyor...</div>
+      </div>
+      <div class="hdr-actions">
+        <button id="refreshBtn" type="button" class="btn-light">Yenile</button>
+        <button id="resetBtn" type="button" class="btn-light">Sıfırla</button>
+        <button id="logoutBtn" type="button" class="btn-red">Çıkış</button>
+      </div>
+    </header>
+
+    <!-- MÜŞTERİ EKRANI -->
+    <div id="custScreen" class="container hidden">
+      <div class="grid-2" style="margin-bottom:14px;">
+        <div class="card" style="margin:0;">
+          <div style="font-size:12px; color:#64748b;">Güncel TL Borç</div>
+          <div id="cDebt" style="font-size:22px; font-weight:bold; color:#dc2626; margin-top:4px;">0,00 TL</div>
+        </div>
+        <div class="card" style="margin:0;">
+          <div style="font-size:12px; color:#64748b;">Sepet Toplamı</div>
+          <div id="cCartSum" style="font-size:22px; font-weight:bold; color:#0f172a; margin-top:4px;">0,00 TL</div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-2 card">
+          <div class="flex-between" style="margin-bottom:12px;">
+            <h3 style="margin:0;">Size Özel Ürünler & Stok</h3>
+            <div class="filter-bar">
+              <input id="cSearch" type="text" placeholder="Ürün ara..." />
+              <select id="cGroup">
+                <option value="ALL">Tümü</option>
+                <option value="Tuborg">Tuborg</option>
+                <option value="Efes">Efes</option>
+                <option value="İthal & Özel">İthal & Özel</option>
+              </select>
+            </div>
+          </div>
+          <div id="cProducts" class="grid-2"></div>
+        </div>
+
+        <div class="col-1 card">
+          <h3 style="margin:0 0 10px;">Sipariş Sepeti</h3>
+          <div id="cCartList" style="font-size:13px; margin-bottom:12px;">Sepet boş.</div>
+
+          <div class="flex-between" style="font-size:16px; font-weight:bold; margin-bottom:10px;">
+            <span>Genel Toplam:</span>
+            <span id="cGrandTotal">0,00 TL</span>
+          </div>
+          <button id="sendOrderBtn" type="button" class="btn-green" style="width:100%; padding:11px;" disabled>Siparişi Gönder</button>
+
+          <h4 style="margin:18px 0 8px; font-size:13px; color:#475569;">Yaptığım Ödemeler</h4>
+          <div id="cPayments"></div>
+
+          <h4 style="margin:18px 0 8px; font-size:13px; color:#475569;">Siparişlerim & Teslimat Sonuçları</h4>
+          <div id="cOrders"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- YÖNETİCİ / TESLİMAT EKRANI -->
+    <div id="adminScreen" class="container hidden">
+      <div class="tabs no-print">
+        <button data-t="orders" class="atab btn-dark">Gelen Siparişler & Teslimat</button>
+        <button data-t="stock" class="atab btn-light">Stok & Ürün</button>
+        <button data-t="prices" class="atab btn-light">Müşteri Fiyatları</button>
+        <button data-t="cari" class="atab btn-light">Cari & Tahsilat</button>
+        <button data-t="users" class="atab btn-light">Müşteriler</button>
+      </div>
+
+      <div id="t-orders" class="apanel card">
+        <h3 style="margin:0 0 6px;">Gelen Siparişler & Teslimat Kasa Girişi</h3>
+        <p style="margin:0 0 12px; font-size:12px; color:#64748b;">
+          Sipariş teslim edilmeden bakiyeye eklenmez. Teslimat onaylandığında sipariş tutarı + eksik kasa farkı (Şişeli Kasa: <strong>140 TL</strong>, Şişesiz Kasa farkı: <strong>40 TL</strong>) toplam olarak bakiyeye işlenir ve teslimat özeti müşteriye iletilir.
+        </p>
+        <div id="aOrders"></div>
+      </div>
+
+      <div id="t-stock" class="apanel card hidden">
+        <div class="flex-between" style="margin-bottom:10px;">
+          <h3 style="margin:0;">Depo Stokları</h3>
+          <input id="aStockSearch" type="text" placeholder="Ürün ara..." />
+        </div>
+        <form id="addProdForm" style="display:flex; flex-wrap:wrap; gap:8px; background:#f8fafc; padding:10px; border-radius:8px; margin-bottom:12px;">
+          <input name="name" type="text" required placeholder="Yeni ürün adı" style="flex:2 1 200px;" />
+          <select name="group">
+            <option value="Tuborg">Tuborg</option>
+            <option value="Efes">Efes</option>
+            <option value="İthal & Özel">İthal & Özel</option>
+          </select>
+          <input name="pack" type="number" min="1" value="24" style="width:80px;" />
+          <input name="stock" type="number" min="0" value="20" style="width:80px;" />
+          <button type="submit" class="btn-amber">+ Ürün Ekle</button>
+        </form>
+        <div id="aStock"></div>
+      </div>
+
+      <div id="t-prices" class="apanel card hidden">
+        <div class="flex-between" style="margin-bottom:10px;">
+          <h3 style="margin:0;">Müşteri Özel Fiyatları</h3>
+          <select id="priceCustSel"></select>
+        </div>
+        <div id="aPrices"></div>
+      </div>
+
+      <div id="t-cari" class="apanel card hidden">
+        <div class="flex-between" style="margin-bottom:10px;">
+          <div>
+            <h3 id="cariTitle" style="margin:0;">Cari & Tahsilat</h3>
+            <div style="font-size:12px; color:#64748b; margin-top:2px;">
+              Sonradan alınan kasalarda: <strong>Şişeli Boş Kasa = 140 TL</strong>, <strong>Şişesiz Boş Kasa = 100 TL</strong> borçtan düşülür.
+            </div>
+          </div>
+          <select id="cariCustSel"></select>
+        </div>
+        <div id="aCari"></div>
+      </div>
+
+      <div id="t-users" class="apanel card hidden">
+        <h3 style="margin:0 0 10px;">Müşteri Hesapları</h3>
+        <form id="addUserForm" style="display:flex; flex-wrap:wrap; gap:8px; background:#f8fafc; padding:10px; border-radius:8px; margin-bottom:12px;">
+          <input name="name" type="text" required placeholder="İşletme Adı" />
+          <input name="username" type="text" required placeholder="Kullanıcı Adı" />
+          <input name="password" type="text" required placeholder="Şifre" />
+          <button type="submit" class="btn-dark">Müşteri Aç</button>
+        </form>
+        <div id="aUsers"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- İRSALİYE -->
+  <div id="invModal" class="modal-bg hidden">
+    <div class="modal-card">
+      <div class="flex-between" style="border-bottom:1px solid #cbd5e1; padding-bottom:10px;">
+        <div>
+          <strong style="font-size:17px;">SİPARİŞ İRSALİYESİ</strong>
+          <div id="invMeta" style="font-size:12px; color:#64748b;"></div>
+        </div>
+        <div class="no-print" style="display:flex; gap:6px;">
+          <button onclick="window.print()" type="button" class="btn-dark">Yazdır</button>
+          <button id="closeInv" type="button" class="btn-light">Kapat</button>
+        </div>
+      </div>
+      <div id="invBody" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://avdhgtzcytmenmltndmx.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_mbQoF4iqwg9P28qUjCynEA_3VhOO2zV";
+    const TABLE_ENDPOINT = `${SUPABASE_URL}/rest/v1/app_state`;
+    const LOCAL_KEY = "TE_SAF_PORTAL_CACHE_V1";
+
+    const FULL_CRATE_FEE = 140;     // Şişeli boş kasa bedeli / düşüm tutarı
+    const EMPTY_CRATE_FEE = 100;    // Şişesiz boş kasa düşüm tutarı
+    const BOTTLE_SET_DIFF = 40;     // Şişesiz gelen kasa şişe farkı (140 - 100)
+
+    const PRODUCTS_SEED = [
+      // TUBORG GRUBU
+      { id: "t1", group: "Tuborg", name: "Tuborg Gold 50 cl Depozitolu Şişe", pack: 20, returnable: true, stock: 45, basePrice: 1450 },
+      { id: "t2", group: "Tuborg", name: "Tuborg Gold 50 cl Depozitosuz Şişe", pack: 20, returnable: false, stock: 30, basePrice: 1420 },
+      { id: "t3", group: "Tuborg", name: "Tuborg Gold 50 cl Kutu", pack: 24, returnable: false, stock: 80, basePrice: 1780 },
+      { id: "t4", group: "Tuborg", name: "Tuborg Gold 33 cl Şişe", pack: 24, returnable: false, stock: 35, basePrice: 1360 },
+      { id: "t5", group: "Tuborg", name: "Tuborg Gold 33 cl Kutu", pack: 24, returnable: false, stock: 32, basePrice: 1360 },
+      { id: "t6", group: "Tuborg", name: "Tuborg Filtresiz 50 cl Şişe", pack: 20, returnable: false, stock: 24, basePrice: 1860 },
+      { id: "t7", group: "Tuborg", name: "Tuborg Filtresiz 50 cl Kutu", pack: 24, returnable: false, stock: 40, basePrice: 1860 },
+      { id: "t8", group: "Tuborg", name: "Tuborg Amber 50 cl", pack: 20, returnable: false, stock: 0, basePrice: 1540 },
+      { id: "t9", group: "Tuborg", name: "Tuborg Ice 50 cl Kutu", pack: 24, returnable: false, stock: 22, basePrice: 1820 },
+      { id: "t10", group: "Tuborg", name: "Tuborg Smooth 50 cl Kutu", pack: 24, returnable: false, stock: 18, basePrice: 1820 },
+      { id: "t11", group: "Tuborg", name: "Tuborg Special 50 cl Kutu", pack: 24, returnable: false, stock: 25, basePrice: 2050 },
+      { id: "t12", group: "Tuborg", name: "Tuborg Shot Special 23,7 cl Kutu", pack: 24, returnable: false, stock: 16, basePrice: 1490 },
+      { id: "t13", group: "Tuborg", name: "Tuborg Green 0.0 33 cl Kutu", pack: 24, returnable: false, stock: 14, basePrice: 1150 },
+
+      // EFES GRUBU
+      { id: "e1", group: "Efes", name: "Efes Pilsen 50 cl Depozitolu Kasa", pack: 20, returnable: true, stock: 50, basePrice: 1680 },
+      { id: "e2", group: "Efes", name: "Efes Pilsen 50 cl Depozitosuz Şişe", pack: 20, returnable: false, stock: 34, basePrice: 1430 },
+      { id: "e3", group: "Efes", name: "Efes Pilsen 50 cl Kutu", pack: 24, returnable: false, stock: 90, basePrice: 1790 },
+      { id: "e4", group: "Efes", name: "Efes Pilsen 33 cl", pack: 24, returnable: false, stock: 28, basePrice: 1370 },
+      { id: "e5", group: "Efes", name: "Efes Pilsen 30 cl", pack: 24, returnable: false, stock: 20, basePrice: 1370 },
+      { id: "e6", group: "Efes", name: "Efes Malt 50 cl Depozitolu", pack: 20, returnable: true, stock: 42, basePrice: 1740 },
+      { id: "e7", group: "Efes", name: "Efes Malt 50 cl Kutu", pack: 24, returnable: false, stock: 36, basePrice: 1740 },
+      { id: "e8", group: "Efes", name: "Efes Malt 25 cl", pack: 24, returnable: false, stock: 24, basePrice: 1740 },
+      { id: "e9", group: "Efes", name: "Efes Özel Seri 50 cl", pack: 20, returnable: false, stock: 18, basePrice: 1580 },
+      { id: "e10", group: "Efes", name: "Efes Pastörsüz 50 cl", pack: 20, returnable: false, stock: 16, basePrice: 1580 },
+      { id: "e11", group: "Efes", name: "Efes Green 33 cl", pack: 24, returnable: false, stock: 15, basePrice: 1580 },
+      { id: "e12", group: "Efes", name: "Efes Glutensiz 33 cl", pack: 24, returnable: false, stock: 12, basePrice: 1580 },
+      { id: "e13", group: "Efes", name: "Efes Xtra 50 cl Kutu", pack: 24, returnable: false, stock: 0, basePrice: 2060 },
+      { id: "e14", group: "Efes", name: "Efes Xtra Shot 23,7 cl Kutu", pack: 24, returnable: false, stock: 14, basePrice: 1500 },
+      { id: "e15", group: "Efes", name: "Bomonti Filtresiz 50 cl", pack: 20, returnable: false, stock: 26, basePrice: 1650 },
+      { id: "e16", group: "Efes", name: "Bomonti Fabrika 50 cl", pack: 20, returnable: false, stock: 20, basePrice: 1650 },
+      { id: "e17", group: "Efes", name: "Bomonti Red Ale 33 cl", pack: 24, returnable: false, stock: 18, basePrice: 1650 },
+      { id: "e18", group: "Efes", name: "Bomonti Black 33 cl", pack: 24, returnable: false, stock: 18, basePrice: 1650 },
+      { id: "e19", group: "Efes", name: "Belfast 50 cl", pack: 24, returnable: false, stock: 20, basePrice: 1720 },
+      { id: "e20", group: "Efes", name: "Bremen 50 cl", pack: 24, returnable: false, stock: 20, basePrice: 1720 },
+      { id: "e21", group: "Efes", name: "Marmara Gold 1L", pack: 12, returnable: false, stock: 22, basePrice: 1720 },
+
+      // İTHAL & ÖZEL GRUP
+      { id: "i1", group: "İthal & Özel", name: "Carlsberg 50 cl", pack: 24, returnable: false, stock: 30, basePrice: 1920 },
+      { id: "i2", group: "İthal & Özel", name: "Luna 50 cl", pack: 24, returnable: false, stock: 20, basePrice: 1920 },
+      { id: "i3", group: "İthal & Özel", name: "Elephant 50 cl", pack: 24, returnable: false, stock: 18, basePrice: 1920 },
+      { id: "i4", group: "İthal & Özel", name: "Frederik 50 cl", pack: 24, returnable: false, stock: 14, basePrice: 2200 },
+      { id: "i5", group: "İthal & Özel", name: "Blanc 50 cl", pack: 24, returnable: false, stock: 16, basePrice: 2200 },
+      { id: "i6", group: "İthal & Özel", name: "Sol 33 cl", pack: 24, returnable: false, stock: 18, basePrice: 2200 },
+      { id: "i7", group: "İthal & Özel", name: "Desperados 33 cl", pack: 24, returnable: false, stock: 16, basePrice: 2200 },
+      { id: "i8", group: "İthal & Özel", name: "Guinness 44 cl Kutu", pack: 24, returnable: false, stock: 12, basePrice: 2200 },
+      { id: "i9", group: "İthal & Özel", name: "Miller 33 cl", pack: 24, returnable: false, stock: 22, basePrice: 2140 },
+      { id: "i10", group: "İthal & Özel", name: "Bud 50 cl", pack: 24, returnable: false, stock: 20, basePrice: 2140 },
+      { id: "i11", group: "İthal & Özel", name: "Beck's 50 cl", pack: 24, returnable: false, stock: 20, basePrice: 2140 },
+      { id: "i12", group: "İthal & Özel", name: "Corona 35,5 cl", pack: 24, returnable: false, stock: 24, basePrice: 2140 },
+      { id: "i13", group: "İthal & Özel", name: "Stella Artois 33 cl", pack: 24, returnable: false, stock: 18, basePrice: 2140 },
+      { id: "i14", group: "İthal & Özel", name: "Heineken 33 cl", pack: 24, returnable: false, stock: 26, basePrice: 2140 },
+      { id: "i15", group: "İthal & Özel", name: "Amsterdam Navigator 50 cl Kutu", pack: 24, returnable: false, stock: 22, basePrice: 2140 }
+    ];
+
+    function initData() {
+      return {
+        products: JSON.parse(JSON.stringify(PRODUCTS_SEED)),
+        customers: [
+          {
+            id: "c1", name: "Kordon Tekel", username: "kordon", password: "1234", balance: 7390,
+            payments: [{ id: "pm1", date: "28.11.2026 16:00", amount: 5000, note: "Nakit Tahsilat" }],
+            prices: { t3: 1750 }
+          },
+          {
+            id: "c2", name: "Buca Market", username: "buca", password: "1234", balance: 8200,
+            payments: [{ id: "pm2", date: "27.11.2026 11:30", amount: 3000, note: "Nakit Tahsilat" }],
+            prices: { e3: 1750 }
+          },
+          {
+            id: "c3", name: "Bornova Büfe", username: "bornova", password: "1234", balance: 0,
+            payments: [{ id: "pm3", date: "26.11.2026 15:10", amount: 2500, note: "Nakit Tahsilat" }],
+            prices: {}
+          }
+        ],
+        orders: [
+          {
+            id: "SIP-1001", date: "29.11.2026 14:20", deliveredAt: "29.11.2026 15:05",
+            customerId: "c1", customerName: "Kordon Tekel",
+            items: [{ productId: "t1", name: "Tuborg Gold 50 cl Depozitolu Şişe", pack: 20, returnable: true, qty: 5, unitPrice: 1450 }],
+            total: 7250, expectedCrates: 5, takenFullCrates: 4, takenEmptyCrates: 0,
+            appliedFee: 140, addedBalance: 7390, locked: true, status: "Teslim Edildi"
+          }
+        ]
+      };
+    }
+
+    let db = loadLocalCache();
+    let user = null;
+    let cart = [];
+
+    function setSyncStatus(msg, isError = false) {
+      const el = document.getElementById("syncStatus");
+      if (!el) return;
+      el.textContent = msg;
+      el.style.color = isError ? "#fca5a5" : "#86efac";
+    }
+
+    function loadLocalCache() {
+      try {
+        const s = localStorage.getItem(LOCAL_KEY);
+        if (s) {
+          const parsed = JSON.parse(s);
+          if (parsed && Array.isArray(parsed.products) && Array.isArray(parsed.customers)) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return initData();
+    }
+
+    function saveLocalCache(d = db) {
+      try { localStorage.setItem(LOCAL_KEY, JSON.stringify(d)); } catch (e) {}
+    }
+
+    async function fetchRemoteState() {
+      const res = await fetch(`${TABLE_ENDPOINT}?id=eq.main&select=data`, {
+        headers: {
+          "apikey": SUPABASE_KEY,
+          "Authorization": `Bearer ${SUPABASE_KEY}`
+        }
+      });
+      if (!res.ok) throw new Error(`Supabase okuma hatası (${res.status})`);
+      const rows = await res.json();
+      if (!Array.isArray(rows) || rows.length === 0 || !rows[0].data || !Array.isArray(rows[0].data.products)) {
+        const seed = initData();
+        await pushRemoteState(seed);
+        return seed;
+      }
+      return rows[0].data;
+    }
+
+    async function pushRemoteState(payload) {
+      const res = await fetch(`${TABLE_ENDPOINT}?on_conflict=id`, {
+        method: "POST",
+        headers: {
+          "apikey": SUPABASE_KEY,
+          "Authorization": `Bearer ${SUPABASE_KEY}`,
+          "Content-Type": "application/json",
+          "Prefer": "resolution=merge-duplicates,return=minimal"
+        },
+        body: JSON.stringify([{
+          id: "main",
+          data: payload,
+          updated_at: new Date().toISOString()
+        }])
+      });
+      if (!res.ok) {
+        const txt = await res.text();
+        throw new Error(`Supabase kayıt hatası (${res.status}): ${txt}`);
+      }
+    }
+
+    async function syncFromCloud(showAlert = false) {
+      try {
+        setSyncStatus("Bulut verileri güncelleniyor...");
+        const remote = await fetchRemoteState();
+        db = remote;
+        saveLocalCache(db);
+        setSyncStatus("Supabase Canlı Bağlantı Aktif • " + new Date().toLocaleTimeString("tr-TR"));
+        render();
+        if (showAlert) alert("Veriler buluttan güncellendi.");
+      } catch (err) {
+        console.error(err);
+        setSyncStatus("Bulut bağlantısı kurulamadı (yerel önbellek aktif)", true);
+        if (showAlert) alert("Bulut verisi alınamadı: " + err.message);
+      }
+    }
+
+    async function saveDB(d = db) {
+      saveLocalCache(d);
+      try {
+        setSyncStatus("Buluta kaydediliyor...");
+        await pushRemoteState(d);
+        setSyncStatus("Buluta Kaydedildi • " + new Date().toLocaleTimeString("tr-TR"));
+      } catch (err) {
+        console.error(err);
+        setSyncStatus("Bulut kaydı başarısız (yerel kayıtlı)", true);
+        alert("Veritabanına kaydedilemedi: " + err.message);
+      }
+    }
+
+    function tl(n) {
+      return Number(n || 0).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " TL";
+    }
+    function pPrice(c, p) {
+      return c && c.prices && c.prices[p.id] != null ? Number(c.prices[p.id]) : Number(p.basePrice);
+    }
+
+    function calcMissingFee(expectedCrates, takenFull, takenEmpty) {
+      const missingCount = Math.max(0, expectedCrates - takenFull - takenEmpty);
+      return (missingCount * FULL_CRATE_FEE) + (takenEmpty * BOTTLE_SET_DIFF);
+    }
+
+    function renderPaymentsList(payments) {
+      if (!payments || !payments.length) {
+        return `<div style="font-size:12px; color:#94a3b8;">Henüz ödeme kaydı yok.</div>`;
+      }
+      return payments.map(pm =>
+        `<div class="list-row" style="font-size:12px;">
+          <div>
+            <strong>${pm.note || "Ödeme"}</strong><br>
+            <span style="color:#64748b;">${pm.date}</span>
+          </div>
+          <strong style="color:#15803d;">${tl(pm.amount)}</strong>
+        </div>`
+      ).join("");
+    }
+
+    document.getElementById("loginForm").onsubmit = async function(e) {
+      e.preventDefault();
+      await syncFromCloud(false);
+      const u = document.getElementById("loginUser").value.trim().toLowerCase();
+      const p = document.getElementById("loginPass").value.trim();
+      const err = document.getElementById("loginErr");
+      if (u === "admin" && p === "1234") {
+        err.classList.add("hidden");
+        user = { role: "admin" };
+        showApp();
+        return;
+      }
+      const c = db.customers.find(x => x.username.toLowerCase() === u && x.password === p);
+      if (c) {
+        err.classList.add("hidden");
+        user = { role: "customer", id: c.id };
+        cart = [];
+        showApp();
+        return;
+      }
+      err.classList.remove("hidden");
+    };
+
+    document.getElementById("logoutBtn").onclick = function() {
+      user = null; cart = [];
+      document.getElementById("appScreen").classList.add("hidden");
+      document.getElementById("custScreen").classList.add("hidden");
+      document.getElementById("adminScreen").classList.add("hidden");
+      document.getElementById("loginScreen").classList.remove("hidden");
+      document.getElementById("loginForm").reset();
+    };
+
+    document.getElementById("refreshBtn").onclick = function() {
+      syncFromCloud(true);
+    };
+
+    document.getElementById("resetBtn").onclick = async function() {
+      if (!confirm("Tüm sipariş, cari, stok ve fiyat verileri başlangıç haline sıfırlansın mı?")) return;
+      db = initData();
+      cart = [];
+      await saveDB(db);
+      render();
+    };
+
+    function showApp() {
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("appScreen").classList.remove("hidden");
+      if (user.role === "customer") {
+        const c = db.customers.find(x => x.id === user.id);
+        document.getElementById("hdrTitle").textContent = c.name + " — Müşteri Sipariş Ekranı";
+        document.getElementById("hdrSub").textContent = "Size özel fiyatlar ve anlık depo stoğu";
+        document.getElementById("custScreen").classList.remove("hidden");
+        document.getElementById("adminScreen").classList.add("hidden");
+      } else {
+        document.getElementById("hdrTitle").textContent = "Teslimat & Yönetici Paneli";
+        document.getElementById("hdrSub").textContent = "Sipariş Teslimat Kasa Girişi, Stok, Özel Fiyat & Cari";
+        document.getElementById("adminScreen").classList.remove("hidden");
+        document.getElementById("custScreen").classList.add("hidden");
+      }
+      render();
+    }
+
+    function render() {
+      if (!user) return;
+      if (user.role === "customer") renderCust();
+      else renderAdmin();
+    }
+
+    function renderCust() {
+      const c = db.customers.find(x => x.id === user.id);
+      if (!c) return;
+      document.getElementById("cDebt").textContent = tl(c.balance);
+      document.getElementById("cPayments").innerHTML = renderPaymentsList(c.payments);
+
+      const q = document.getElementById("cSearch").value.trim().toLowerCase();
+      const grp = document.getElementById("cGroup").value;
+      const list = db.products.filter(p => (grp === "ALL" || p.group === grp) && p.name.toLowerCase().includes(q));
+
+      document.getElementById("cProducts").innerHTML = list.map(p => {
+        const pr = pPrice(c, p);
+        const out = p.stock <= 0;
+        return `<div class="prod-item ${out ? "out-stock" : ""}">
+          <div>
+            <div class="flex-between" style="font-size:11px; color:#64748b;">
+              <span>${p.group} • ${p.pack}'li</span>
+              <span class="${out ? "badge-out" : "badge-ok"}">${out ? "STOKTA YOK" : "Stok: " + p.stock}</span>
+            </div>
+            <div style="font-weight:bold; font-size:14px; margin-top:4px;">${p.name}</div>
+            ${p.returnable ? `<div style="font-size:11px; color:#b45309; font-weight:bold;">Depozitolu Kasa</div>` : ""}
+          </div>
+          <div class="flex-between">
+            <strong>${tl(pr)}</strong>
+            <button type="button" ${out ? "disabled" : ""} onclick="addCart('${p.id}')" class="btn-dark">Sepete Ekle</button>
+          </div>
+        </div>`;
+      }).join("");
+
+      let sum = 0;
+      document.getElementById("cCartList").innerHTML = cart.length ? cart.map(it => {
+        const p = db.products.find(x => x.id === it.productId);
+        const pr = pPrice(c, p);
+        sum += pr * it.qty;
+        return `<div class="list-row">
+          <div><strong>${p.name}</strong><br><span style="font-size:11px; color:#64748b;">${it.qty} x ${tl(pr)}</span></div>
+          <div>
+            <button type="button" onclick="chgCart('${p.id}', -1)" class="btn-light">-</button>
+            <strong style="margin:0 4px;">${it.qty}</strong>
+            <button type="button" onclick="chgCart('${p.id}', 1)" class="btn-light">+</button>
+          </div>
+        </div>`;
+      }).join("") : "Sepet boş.";
+
+      document.getElementById("sendOrderBtn").disabled = cart.length === 0;
+      document.getElementById("cCartSum").textContent = tl(sum);
+      document.getElementById("cGrandTotal").textContent = tl(sum);
+
+      const mine = db.orders.filter(o => o.customerId === c.id);
+      document.getElementById("cOrders").innerHTML = mine.length ? mine.map(o => {
+        const finalSummary = o.locked
+          ? `<div style="margin-top:4px; color:#15803d; font-weight:bold;">
+               Teslim Sonucu: Alınan Şişeli ${o.takenFullCrates}, Şişesiz ${o.takenEmptyCrates} • Bakiyeye İşlenen: ${tl(o.addedBalance ?? o.total)}
+             </div>`
+          : `<div style="margin-top:4px; color:#b45309;">Henüz teslim edilmedi (bakiyeye henüz işlenmedi).</div>`;
+        return `<div class="list-row" style="font-size:12px;">
+          <div>
+            <strong>${o.id}</strong> (${tl(o.total)})<br>
+            <span style="color:#64748b;">${o.date} • ${o.status}${o.deliveredAt ? " (" + o.deliveredAt + ")" : ""}</span>
+            ${finalSummary}
+          </div>
+          <button type="button" onclick="showInv('${o.id}')" class="btn-light">İrsaliye</button>
+        </div>`;
+      }).join("") : "<span style='font-size:12px; color:#94a3b8;'>Sipariş yok.</span>";
+    }
+
+    function addCart(pid) {
+      const p = db.products.find(x => x.id === pid);
+      if (!p || p.stock <= 0) return;
+      const it = cart.find(x => x.productId === pid);
+      if (it) {
+        if (it.qty + 1 > p.stock) return alert("Stok sınırı: " + p.stock);
+        it.qty++;
+      } else cart.push({ productId: pid, qty: 1 });
+      renderCust();
+    }
+
+    function chgCart(pid, d) {
+      const p = db.products.find(x => x.id === pid);
+      const it = cart.find(x => x.productId === pid);
+      if (!it || !p) return;
+      const nq = it.qty + d;
+      if (nq <= 0) cart = cart.filter(x => x.productId !== pid);
+      else if (nq > p.stock) return alert("Stok sınırı: " + p.stock);
+      else it.qty = nq;
+      renderCust();
+    }
+
+    document.getElementById("sendOrderBtn").onclick = async function() {
+      if (!cart.length) return;
+      const c = db.customers.find(x => x.id === user.id);
+      let total = 0, expCrates = 0, items = [];
+      for (const it of cart) {
+        const p = db.products.find(x => x.id === it.productId);
+        if (!p || p.stock < it.qty) return alert("Yetersiz stok: " + (p ? p.name : ""));
+        const pr = pPrice(c, p);
+        p.stock -= it.qty;
+        if (p.returnable) expCrates += it.qty;
+        total += pr * it.qty;
+        items.push({ productId: p.id, name: p.name, pack: p.pack, returnable: p.returnable, qty: it.qty, unitPrice: pr });
+      }
+
+      db.orders.unshift({
+        id: "SIP-" + Math.floor(1000 + Math.random() * 9000),
+        date: new Date().toLocaleString("tr-TR"),
+        deliveredAt: null,
+        customerId: c.id, customerName: c.name,
+        items, total, expectedCrates: expCrates,
+        takenFullCrates: 0, takenEmptyCrates: 0, appliedFee: 0, addedBalance: 0,
+        locked: false, status: "Teslimat Bekliyor"
+      });
+      cart = [];
+      await saveDB(db);
+      alert("Siparişiniz iletildi! Teslimat tamamlandığında bakiyenize işlenecektir.");
+      renderCust();
+    };
+
+    document.querySelectorAll(".atab").forEach(b => {
+      b.onclick = function() {
+        document.querySelectorAll(".atab").forEach(x => x.className = "atab btn-light");
+        b.className = "atab btn-dark";
+        document.querySelectorAll(".apanel").forEach(p => p.classList.add("hidden"));
+        document.getElementById("t-" + b.dataset.t).classList.remove("hidden");
+        renderAdmin();
+      };
+    });
+
+    function renderAdmin() {
+      document.getElementById("aOrders").innerHTML = db.orders.map(o => {
+        const missingCount = Math.max(0, o.expectedCrates - o.takenFullCrates - o.takenEmptyCrates);
+        const isLocked = Boolean(o.locked);
+        const totalAdded = Number(o.addedBalance ?? (isLocked ? Number(o.total) + Number(o.appliedFee || 0) : 0));
+        return `<div style="border:1px solid #cbd5e1; border-radius:10px; padding:12px; margin-bottom:10px; background:#f8fafc;">
+          <div class="flex-between">
+            <div><strong>${o.id}</strong> — ${o.customerName} <span style="font-size:12px; color:#64748b;">(${o.date})</span></div>
+            <div>
+              <strong>${tl(o.total)}</strong> • <span>${o.status}</span>
+              <button type="button" onclick="showInv('${o.id}')" class="btn-dark" style="margin-left:6px;">İrsaliye</button>
+            </div>
+          </div>
+          <div style="font-size:12px; margin-top:6px;">${o.items.map(i => `• ${i.name} (${i.qty} x ${tl(i.unitPrice)})`).join("<br>")}</div>
+          ${o.expectedCrates > 0 ? `<div style="margin-top:8px; padding-top:8px; border-top:1px solid #e2e8f0; font-size:12px;">
+            Sipariş Kasası: <strong>${o.expectedCrates}</strong> •
+            Alınan Şişeli Kasa: <strong>${o.takenFullCrates}</strong> •
+            Alınan Şişesiz Kasa: <strong>${o.takenEmptyCrates}</strong> •
+            Eksik Kasa: <strong style="color:#dc2626;">${missingCount}</strong> •
+            Kasa Farkı: <strong style="color:#b45309;">${tl(o.appliedFee || 0)}</strong> •
+            Bakiyeye İşlenen Toplam: <strong style="color:#15803d;">${tl(totalAdded)}</strong>
+            ${isLocked ? `
+              <div style="margin-top:8px; font-size:12px; font-weight:bold; color:#15803d;">Teslim edildi, bakiye işlendi ve düzenleme kapatıldı.</div>
+            ` : `
+              <div style="margin-top:8px; display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+                <span>Alınan Şişeli Kasa:</span>
+                <input id="tf-${o.id}" type="number" min="0" max="${o.expectedCrates}" value="${o.takenFullCrates}" style="width:65px;" />
+                <span>Alınan Şişesiz Kasa:</span>
+                <input id="te-${o.id}" type="number" min="0" max="${o.expectedCrates}" value="${o.takenEmptyCrates}" style="width:65px;" />
+                <button type="button" onclick="completeDelivery('${o.id}')" class="btn-green">Teslimi Tamamla & Bakiyeye İşle</button>
+              </div>
+            `}
+          </div>` : (!isLocked ? `<div style="margin-top:8px;"><button type="button" onclick="deliverNoCrate('${o.id}')" class="btn-green">Teslim Edildi & Bakiyeye İşle</button></div>` : `<div style="margin-top:8px; font-size:12px; font-weight:bold; color:#15803d;">Teslim edildi (${tl(totalAdded)} bakiyeye işlendi) ve düzenleme kapatıldı.</div>`)}
+        </div>`;
+      }).join("");
+
+      const sq = document.getElementById("aStockSearch").value.trim().toLowerCase();
+      document.getElementById("aStock").innerHTML = db.products.filter(p => p.name.toLowerCase().includes(sq)).map(p =>
+        `<div class="list-row">
+          <div><strong>${p.name}</strong> <span style="font-size:12px; color:#64748b;">(${p.group} • ${p.pack}'li)</span></div>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <strong>Stok: ${p.stock}</strong>
+            <input id="stk-${p.id}" type="number" min="1" value="10" style="width:70px;" />
+            <button type="button" onclick="addStk('${p.id}')" class="btn-green">+ Stok</button>
+          </div>
+        </div>`
+      ).join("");
+
+      const psel = document.getElementById("priceCustSel");
+      const prevPriceCust = psel.value;
+      psel.innerHTML = db.customers.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+      if (prevPriceCust && db.customers.some(c => c.id === prevPriceCust)) psel.value = prevPriceCust;
+      const pc = db.customers.find(c => c.id === psel.value) || db.customers[0];
+      document.getElementById("aPrices").innerHTML = db.products.map(p =>
+        `<div class="list-row">
+          <div><strong>${p.name}</strong> <span style="font-size:12px; color:#64748b;">(Liste: ${tl(p.basePrice)})</span></div>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <input id="pr-${p.id}" type="number" step="0.01" value="${pPrice(pc, p)}" style="width:100px;" />
+            <button type="button" onclick="savePr('${pc.id}','${p.id}')" class="btn-dark">Kaydet</button>
+          </div>
+        </div>`
+      ).join("");
+
+      const csel = document.getElementById("cariCustSel");
+      const prevCariCust = csel.value;
+      csel.innerHTML = db.customers.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+      if (prevCariCust && db.customers.some(c => c.id === prevCariCust)) csel.value = prevCariCust;
+      const cc = db.customers.find(c => c.id === csel.value) || db.customers[0];
+
+      document.getElementById("cariTitle").textContent = cc ? `Cari & Tahsilat (${cc.name})` : "Cari & Tahsilat";
+
+      document.getElementById("aCari").innerHTML = cc ? `
+        <div class="card" style="margin:0 0 12px; background:#f8fafc;">
+          <div style="font-size:12px; color:#64748b;">Güncel TL Borç</div>
+          <div style="font-size:22px; font-weight:bold; color:#dc2626; margin-top:4px;">${tl(cc.balance)}</div>
+        </div>
+
+        <div class="card" style="margin:0 0 12px;">
+          <div style="font-weight:bold; font-size:15px; margin-bottom:10px;">${cc.name} — Tahsilat & Kasa İadesi İşlemleri</div>
+          <div class="grid-2">
+            <div style="border:1px solid #e2e8f0; border-radius:10px; padding:10px;">
+              <div style="font-size:12px; font-weight:bold; margin-bottom:6px;">Nakit / Cari Tahsilat (TL)</div>
+              <div style="display:flex; gap:6px;">
+                <input id="pay-${cc.id}" type="number" min="0" step="0.01" placeholder="Tahsilat TL" style="width:100%;" />
+                <button type="button" onclick="payC('${cc.id}')" class="btn-green">Tahsilat</button>
+              </div>
+            </div>
+            <div style="border:1px solid #e2e8f0; border-radius:10px; padding:10px;">
+              <div style="font-size:12px; font-weight:bold; margin-bottom:6px;">Sonradan Kasa İadesi (Bakiyeden Düşer)</div>
+              <div style="display:flex; gap:6px; margin-bottom:6px;">
+                <input id="lf-${cc.id}" type="number" min="0" placeholder="Şişeli (140 TL)" style="width:50%;" />
+                <input id="le-${cc.id}" type="number" min="0" placeholder="Şişesiz (100 TL)" style="width:50%;" />
+              </div>
+              <button type="button" onclick="takeExtraCrateReturn('${cc.id}')" class="btn-dark" style="width:100%;">Kasa Al & Bakiyeden Düş</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin:0;">
+          <div style="font-size:13px; font-weight:bold; color:#334155; margin-bottom:6px;">${cc.name} — Ödeme Geçmişi (Ayrı Ayrı)</div>
+          ${renderPaymentsList(cc.payments)}
+        </div>
+      ` : "<div style='font-size:13px; color:#64748b;'>Müşteri bulunamadı.</div>";
+
+      document.getElementById("aUsers").innerHTML = db.customers.map(c =>
+        `<div class="list-row">
+          <div><strong>${c.name}</strong> — Kullanıcı: <code>${c.username}</code> / Şifre: <code>${c.password}</code></div>
+          <strong>Borç: ${tl(c.balance)}</strong>
+        </div>`
+      ).join("");
+    }
+
+    async function completeDelivery(oid) {
+      const o = db.orders.find(x => x.id === oid);
+      const c = db.customers.find(x => x.id === o.customerId);
+      if (!o || !c || o.locked) return;
+
+      const tf = Math.max(0, parseInt(document.getElementById("tf-" + oid).value || 0, 10));
+      const te = Math.max(0, parseInt(document.getElementById("te-" + oid).value || 0, 10));
+
+      if (tf + te > o.expectedCrates) {
+        alert(`Bu siparişte alınan kasa sayısı ${o.expectedCrates}. Girilen toplam kasa (${tf + te}) bunu geçemez!`);
+        renderAdmin();
+        return;
+      }
+
+      const fee = calcMissingFee(o.expectedCrates, tf, te);
+      const added = Number(o.total) + fee;
+      c.balance = Math.max(0, Number(c.balance) + added);
+
+      o.takenFullCrates = tf;
+      o.takenEmptyCrates = te;
+      o.appliedFee = fee;
+      o.addedBalance = added;
+      o.deliveredAt = new Date().toLocaleString("tr-TR");
+      o.locked = true;
+      o.status = "Teslim Edildi";
+
+      await saveDB(db);
+      renderAdmin();
+      alert(`Teslimat tamamlandı ve düzenleme kapatıldı. ${tl(added)} toplam tutar ${c.name} bakiyesine işlendi.`);
+    }
+
+    async function deliverNoCrate(oid) {
+      const o = db.orders.find(x => x.id === oid);
+      const c = db.customers.find(x => x.id === o.customerId);
+      if (o && c && !o.locked) {
+        const added = Number(o.total);
+        c.balance = Math.max(0, Number(c.balance) + added);
+        o.addedBalance = added;
+        o.deliveredAt = new Date().toLocaleString("tr-TR");
+        o.status = "Teslim Edildi";
+        o.locked = true;
+        await saveDB(db);
+        renderAdmin();
+        alert(`Teslimat tamamlandı ve düzenleme kapatıldı. ${tl(added)} sipariş tutarı ${c.name} bakiyesine işlendi.`);
+      }
+    }
+
+    async function addStk(pid) {
+      const p = db.products.find(x => x.id === pid);
+      const v = parseInt(document.getElementById("stk-" + pid).value || 0, 10);
+      if (p && v > 0) { p.stock += v; await saveDB(db); renderAdmin(); }
+    }
+
+    document.getElementById("addProdForm").onsubmit = async function(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      db.products.unshift({
+        id: "p_" + Date.now(), name: fd.get("name").trim(), group: fd.get("group"),
+        pack: parseInt(fd.get("pack"), 10) || 24, stock: parseInt(fd.get("stock"), 10) || 0,
+        returnable: fd.get("name").toLowerCase().includes("depozitolu"), basePrice: 1750
+      });
+      await saveDB(db);
+      e.target.reset();
+      renderAdmin();
+    };
+
+    document.getElementById("priceCustSel").onchange = renderAdmin;
+    document.getElementById("cariCustSel").onchange = renderAdmin;
+
+    async function savePr(cid, pid) {
+      const c = db.customers.find(x => x.id === cid);
+      const v = parseFloat(document.getElementById("pr-" + pid).value);
+      if (c && !isNaN(v) && v >= 0) { c.prices[pid] = v; await saveDB(db); renderAdmin(); }
+    }
+
+    async function payC(cid) {
+      const c = db.customers.find(x => x.id === cid);
+      const v = parseFloat(document.getElementById("pay-" + cid).value);
+      if (c && !isNaN(v) && v > 0) {
+        c.balance = Math.max(0, Number(c.balance) - v);
+        c.payments = c.payments || [];
+        c.payments.unshift({
+          id: "pm_" + Date.now(),
+          date: new Date().toLocaleString("tr-TR"),
+          amount: v,
+          note: "Nakit Tahsilat"
+        });
+        document.getElementById("pay-" + cid).value = "";
+        await saveDB(db);
+        renderAdmin();
+      }
+    }
+
+    async function takeExtraCrateReturn(cid) {
+      const c = db.customers.find(x => x.id === cid);
+      const lf = Math.max(0, parseInt(document.getElementById("lf-" + cid).value || 0, 10));
+      const le = Math.max(0, parseInt(document.getElementById("le-" + cid).value || 0, 10));
+      if (!c || (lf === 0 && le === 0)) return;
+
+      const credit = (lf * FULL_CRATE_FEE) + (le * EMPTY_CRATE_FEE);
+      c.balance = Math.max(0, Number(c.balance) - credit);
+      c.payments = c.payments || [];
+
+      const parts = [];
+      if (lf > 0) parts.push(`${lf} Şişeli Kasa (${tl(lf * FULL_CRATE_FEE)})`);
+      if (le > 0) parts.push(`${le} Şişesiz Kasa (${tl(le * EMPTY_CRATE_FEE)})`);
+
+      c.payments.unshift({
+        id: "pm_" + Date.now(),
+        date: new Date().toLocaleString("tr-TR"),
+        amount: credit,
+        note: "Kasa İade Düşümü: " + parts.join(" + ")
+      });
+
+      document.getElementById("lf-" + cid).value = "";
+      document.getElementById("le-" + cid).value = "";
+      await saveDB(db);
+      renderAdmin();
+      alert(`${tl(credit)} kasa iade tutarı ${c.name} bakiyesinden düşüldü ve ödeme geçmişine ayrı kayıt olarak eklendi.`);
+    }
+
+    document.getElementById("addUserForm").onsubmit = async function(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const u = fd.get("username").trim().toLowerCase();
+      if (u === "admin" || db.customers.some(x => x.username.toLowerCase() === u)) return alert("Kullanıcı adı kullanımda.");
+      db.customers.push({ id: "c_" + Date.now(), name: fd.get("name").trim(), username: u, password: fd.get("password").trim(), balance: 0, payments: [], prices: {} });
+      await saveDB(db);
+      e.target.reset();
+      renderAdmin();
+    };
+
+    function showInv(oid) {
+      const o = db.orders.find(x => x.id === oid);
+      if (!o) return;
+      const missingCount = Math.max(0, o.expectedCrates - o.takenFullCrates - o.takenEmptyCrates);
+      const totalAdded = Number(o.addedBalance ?? (o.locked ? Number(o.total) + Number(o.appliedFee || 0) : 0));
+      document.getElementById("invMeta").textContent = `${o.id} • ${o.date} • ${o.customerName}`;
+      document.getElementById("invBody").innerHTML = `
+        <table>
+          <thead><tr><th>Ürün</th><th>Adet</th><th>Birim</th><th>Tutar</th></tr></thead>
+          <tbody>${o.items.map(i => `<tr><td>${i.name}</td><td>${i.qty}</td><td>${tl(i.unitPrice)}</td><td><strong>${tl(i.qty * i.unitPrice)}</strong></td></tr>`).join("")}</tbody>
+        </table>
+        <div style="background:#f8fafc; padding:10px; border-radius:8px; margin-top:10px; font-size:12px;">
+          Durum: <strong>${o.status}</strong>${o.deliveredAt ? ` (${o.deliveredAt})` : ""} •
+          Sipariş Kasası: <strong>${o.expectedCrates}</strong> •
+          Alınan Şişeli Kasa: <strong>${o.takenFullCrates}</strong> •
+          Alınan Şişesiz Kasa: <strong>${o.takenEmptyCrates}</strong> •
+          Eksik Kasa: <strong>${missingCount}</strong> •
+          Kasa Farkı: <strong>${tl(o.appliedFee || 0)}</strong>
+        </div>
+        <div class="flex-between" style="margin-top:12px; font-size:16px; font-weight:bold;">
+          <span>BAKİYEYE İŞLENEN TOPLAM</span><span>${tl(totalAdded)}</span>
+        </div>`;
+      document.getElementById("invModal").classList.remove("hidden");
+    }
+
+    document.getElementById("closeInv").onclick = () => document.getElementById("invModal").classList.add("hidden");
+    document.getElementById("cSearch").oninput = renderCust;
+    document.getElementById("cGroup").onchange = renderCust;
+    document.getElementById("aStockSearch").oninput = renderAdmin;
+
+    syncFromCloud(false);
+  </script>
+</body>
+</html>
