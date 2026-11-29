@@ -495,8 +495,7 @@
     document.getElementById("refreshBtn").onclick = function() {
       syncFromCloud(true);
     };
-
-    document.getElementById("resetBtn").onclick = async function() {
+    
       if (!confirm("Tüm sipariş, cari, stok ve fiyat verileri başlangıç haline sıfırlansın mı?")) return;
       db = initData();
       cart = [];
